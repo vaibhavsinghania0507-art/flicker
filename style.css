@@ -1,0 +1,98 @@
+/* The colours are those of ship signal flags. The sending screen is the "Blue
+   Peter" (blue with a white square), flown when a ship is about to leave. The
+   white square is where the QR code goes. */
+@font-face {
+  font-family: Archivo;
+  src: url(lib/archivo.woff2) format('woff2');
+  font-weight: 100 900;
+  font-stretch: 62% 125%;
+}
+:root { --blue: #0a3fb4; --yellow: #ffcb05; --red: #c8102e; --ink: #0a1230; color-scheme: light; }
+
+* { box-sizing: border-box; min-width: 0; }
+[hidden] { display: none !important; }
+body { margin: 0; background: #fff; color: var(--ink); font: 17px/1.45 Archivo, system-ui, sans-serif; }
+h1, h2 { margin: 0; font-weight: 800; font-stretch: 118%; line-height: 1.08; letter-spacing: -.01em; text-wrap: balance; }
+h2 { font-size: clamp(1.7rem, 5vw, 2.6rem); }
+p { margin: 0; max-width: 46ch; text-wrap: pretty; }
+small { font-size: .875rem; font-weight: 400; }
+
+.screen { min-height: 100dvh; }
+.blue { background: var(--blue); color: #fff; }
+.yellow { background: var(--yellow); color: var(--ink); }
+:focus-visible { outline: 3px solid currentColor; outline-offset: 3px; }
+
+button { min-height: 48px; padding: 0 20px; border: 2px solid currentColor; border-radius: 0; background: none; color: inherit; font: 650 1rem Archivo, system-ui, sans-serif; cursor: pointer; }
+button.main { border-color: transparent; background: #fff; color: var(--blue); }
+.yellow button.main { background: var(--ink); color: #fff; }
+button:disabled { opacity: .45; cursor: not-allowed; }
+.row { display: flex; flex-wrap: wrap; gap: 12px; }
+
+/* Home */
+#home { display: flex; flex-direction: column; }
+#home header { display: grid; gap: 10px; padding: 24px clamp(20px, 5vw, 56px); }
+#home h1 { font-size: clamp(2.2rem, 7vw, 3.6rem); font-weight: 900; }
+.flags { flex: 1; display: grid; grid-template-columns: 1fr 1fr; }
+.flag { display: grid; place-items: center; border: 0; padding: 24px; outline-offset: -10px; }
+.flag span { display: grid; place-items: center; width: min(72%, 44vh); aspect-ratio: 1; font-size: clamp(1.4rem, 3.6vw, 3rem); font-weight: 800; font-stretch: 112%; transition: scale .15s; }
+.flag:hover span { scale: 1.04; }
+.flag.blue span { background: #fff; color: var(--blue); }
+.flag.yellow span { background: var(--ink); color: #fff; }
+@media (max-aspect-ratio: 1/1) {
+  .flags { grid-template: 1fr 1fr / 1fr; }
+  .flag span { width: min(62%, 28vh); font-size: clamp(1.4rem, 7vw, 2.6rem); }
+}
+
+/* Shared layout */
+nav { padding: 16px clamp(16px, 4vw, 40px); }
+.narrow { display: grid; gap: 24px; max-width: 640px; margin: 0 auto; padding: 8px 20px 56px; }
+.stage { display: grid; gap: 28px; padding: 0 clamp(16px, 4vw, 40px) 40px; }
+.square { position: relative; width: min(100%, calc(100dvh - 120px)); aspect-ratio: 1; margin: 0 auto; }
+.square.white { display: grid; place-items: center; background: #fff; }
+.square.black { background: var(--ink); overflow: hidden; }
+.panel { display: grid; gap: 18px; align-content: center; width: 100%; max-width: 560px; margin: 0 auto; }
+@media (min-width: 900px) and (min-aspect-ratio: 5/4) {
+  .stage { grid-template-columns: minmax(0, 1.25fr) minmax(300px, 1fr); }
+}
+dl { display: flex; flex-wrap: wrap; gap: 14px 32px; margin: 0; }
+dt { font-size: .875rem; }
+dd { margin: 0; font-size: 1.3rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+progress { width: 100%; height: 14px; border: 2px solid currentColor; background: none; appearance: none; }
+progress::-webkit-progress-bar { background: none; }
+progress::-webkit-progress-value { background: currentColor; }
+progress::-moz-progress-bar { background: currentColor; }
+.error { padding: 12px 16px; background: #fff; color: var(--red); font-weight: 650; }
+
+/* Send */
+#drop { display: grid; justify-items: center; gap: 4px; padding: 32px 20px; background: #fff; color: var(--blue); text-align: center; cursor: pointer; }
+#drop.over { outline: 4px solid var(--yellow); }
+#drop span { font-size: 1.35rem; font-weight: 750; }
+#drop:focus-within { outline: 3px solid var(--yellow); outline-offset: 3px; }
+#files { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.files { margin: 0; padding: 0; list-style: none; }
+.files:empty { display: none; }
+.files li { display: flex; align-items: center; gap: 14px; padding: 10px 0; border-bottom: 1px solid color-mix(in srgb, currentColor 35%, transparent); }
+.files .name { flex: 1; overflow-wrap: anywhere; font-weight: 600; }
+.files small { display: block; }
+.files button { flex: none; }
+fieldset { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0; margin: 0; padding: 0; border: 0; }
+legend { padding: 0 0 8px; font-weight: 650; }
+fieldset label { position: relative; cursor: pointer; }
+fieldset input { position: absolute; inset: 0; opacity: 0; }
+fieldset span { display: block; height: 100%; margin-right: -2px; padding: 10px 12px; border: 2px solid #fff; font-weight: 650; }
+fieldset label:last-child span { margin-right: 0; }
+fieldset small { display: block; line-height: 1.25; }
+fieldset input:checked + span { background: #fff; color: var(--blue); }
+fieldset input:focus-visible + span { outline: 3px solid var(--yellow); outline-offset: 2px; position: relative; }
+.check { display: flex; gap: 12px; align-items: start; cursor: pointer; }
+.check input { flex: none; width: 24px; height: 24px; margin: 0; accent-color: var(--yellow); }
+#code { image-rendering: pixelated; }
+.slider { display: grid; gap: 6px; }
+.slider input { width: 100%; height: 32px; margin: 0; accent-color: var(--yellow); }
+
+/* Receive */
+#video { width: 100%; height: 100%; object-fit: cover; }
+#flip { position: absolute; right: 12px; bottom: 12px; border: 0; background: #fff; color: var(--ink); }
+#recv-progress { display: grid; gap: 18px; }
+#map { width: 100%; }
+@media (prefers-reduced-motion: reduce) { .flag span { transition: none; } }

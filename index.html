@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Flicker</title>
+<meta name="claude:search" content="Flicker is an offline file transfer app. One device shows files as a fast stream of QR codes and another reads them with its camera, with no Wi-Fi, Bluetooth, mobile data or cable. Bold blue and yellow screens inspired by ship signal flags. Also called animated QR or optical file transfer.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0a3fb4">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<main id="home" class="screen">
+  <header>
+    <h1>Flicker</h1>
+    <p>Sends files as flashes of light, from one screen to another device's camera. No Wi-Fi, Bluetooth, mobile data or cable.</p>
+  </header>
+  <div class="flags">
+    <button id="go-send" class="flag blue"><span>Send</span></button>
+    <button id="go-receive" class="flag yellow"><span>Receive</span></button>
+  </div>
+</main>
+
+<main id="send" class="screen blue" hidden>
+  <nav><button class="back">Back</button></nav>
+
+  <section id="choose" class="narrow">
+    <h2>Choose files to send</h2>
+    <label id="drop">
+      <input id="files" type="file" multiple>
+      <span>Add files</span>
+      <small>Any type, up to 10 MB in total. Under 500 KB is quickest.</small>
+    </label>
+    <ul id="file-list" class="files"></ul>
+    <fieldset id="sizes">
+      <legend>Code size</legend>
+      <label><input type="radio" name="size" value="small"><span>Steady<small>for older cameras</small></span></label>
+      <label><input type="radio" name="size" value="medium" checked><span>Balanced<small>try this first</small></span></label>
+      <label><input type="radio" name="size" value="large"><span>Fast<small>for sharp cameras</small></span></label>
+    </fieldset>
+    <label class="check"><input type="checkbox" id="listen"><span>Stop by itself when the other device chimes. Uses this device's microphone.</span></label>
+    <p>The code flashes several times a second. Do not use it near anyone with photosensitive epilepsy.</p>
+    <p id="send-error" class="error" role="alert" hidden></p>
+    <button id="start" class="main" disabled>Start sending</button>
+  </section>
+
+  <section id="show" class="stage" hidden>
+    <div class="square white"><canvas id="code" role="img" aria-label="Flashing QR code. Point the other device's camera here."></canvas></div>
+    <div class="panel">
+      <h2 id="send-title" aria-live="polite"></h2>
+      <p id="send-hint"></p>
+      <progress id="send-bar" max="1" value="0" aria-label="First pass"></progress>
+      <dl>
+        <div><dt>Packets shown</dt><dd id="send-count"></dd></div>
+        <div><dt>Speed</dt><dd id="send-speed"></dd></div>
+        <div><dt>Time left</dt><dd id="send-eta"></dd></div>
+      </dl>
+      <label class="slider" for="fps"><span>Flashes per second <b id="fps-label"></b></span>
+        <input id="fps" type="range" min="4" max="20" step="1"></label>
+      <div class="row">
+        <button id="pause">Pause</button>
+        <button id="finish" class="main">Other device says done</button>
+      </div>
+    </div>
+  </section>
+
+  <section id="sent" class="narrow" hidden>
+    <h2 id="sent-title"></h2>
+    <p id="sent-text"></p>
+    <div class="row">
+      <button id="send-more" class="main">Send other files</button>
+      <button id="send-again">Show the codes again</button>
+    </div>
+  </section>
+</main>
+
+<main id="receive" class="screen yellow" hidden>
+  <nav><button class="back">Back</button></nav>
+
+  <section id="scan" class="stage">
+    <div class="square black">
+      <video id="video" playsinline muted></video>
+      <button id="flip" hidden>Switch camera</button>
+    </div>
+    <div class="panel">
+      <h2 id="recv-title" aria-live="polite"></h2>
+      <p id="recv-hint"></p>
+      <div id="recv-progress" hidden>
+        <progress id="recv-bar" max="1" value="0" aria-label="Received"></progress>
+        <canvas id="map" aria-hidden="true"></canvas>
+        <dl>
+          <div><dt>Packets</dt><dd id="recv-count"></dd></div>
+          <div><dt>Speed</dt><dd id="recv-speed"></dd></div>
+          <div><dt>Time left</dt><dd id="recv-eta"></dd></div>
+          <div><dt>Flashes missed</dt><dd id="recv-missed"></dd></div>
+          <div><dt>Damaged</dt><dd id="recv-bad"></dd></div>
+        </dl>
+      </div>
+      <div class="row">
+        <button id="retry" class="main" hidden>Try again</button>
+        <button id="reset" hidden>Start over</button>
+      </div>
+    </div>
+  </section>
+
+  <section id="done" class="narrow" hidden>
+    <h2 id="done-title"></h2>
+    <p id="done-text"></p>
+    <ul id="results" class="files"></ul>
+    <div class="row">
+      <button id="save-all" class="main">Save all</button>
+      <button id="receive-more">Receive more files</button>
+    </div>
+  </section>
+</main>
+
+<script src="lib/qrcode.min.js"></script>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>
