@@ -4,7 +4,7 @@
 //
 //   offset  size  field
 //   0       1     magic number (so we ignore QR codes that are not ours)
-//   1       1     flags        (1 = the payload was compressed)
+//   1       1     flags        (1 = compressed, 2 = the sender is listening)
 //   2       4     session id   (which transfer this packet belongs to)
 //   6       4     payload length in bytes
 //   10      2     block size in bytes

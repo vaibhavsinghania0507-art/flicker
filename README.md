@@ -15,7 +15,7 @@ The code flashes several times a second. Do not use it near anyone with photosen
 
 On your computer:
 
-    python3 -m http.server 8000
+    python -m http.server 8000
 
 Then open http://localhost:8000. There is nothing to install or build.
 
@@ -36,11 +36,21 @@ Tests need Node 20 or newer: `npm test`
 | Integrity | CRC-32 on every packet, SHA-256 on every file | `js/packet.js`, `js/bundle.js` |
 | Recover missing packets | Repair packets, solved like linear equations | `js/fountain.js` |
 | Retry | Progress is kept when the signal drops; a failed check can be retried | `js/receiver.js` |
-| Tell the sender it worked | The receiver plays three tones; the sender can listen for them | `js/chime.js` |
+| Receiver answers back | Beeps for faster, slower and done; the sender can listen for them | `js/chime.js` |
 
 ### Recovering packets without a reply
 
 Light only goes one way, so the receiver cannot ask for packet 17 again. Flicker first shows each of the K blocks once. It then shows repair packets, each made by XOR-ing a random half of the blocks. Each packet is one linear equation, and any K independent equations are enough to find all K blocks. It does not matter which flashes the camera missed. This is a random linear fountain code.
+
+### Light one way, sound the other
+
+Sending files as animated QR codes is a known idea: see [txqr](https://github.com/divan/txqr) and [libcimbar](https://github.com/sz3/libcimbar). They mostly work one way, so the person has to find a speed that suits the camera.
+
+In Flicker the receiver can answer. It measures the share of flashes it caught over the last few seconds. Above 90% it beeps low-high for "faster". Below 60% it beeps high-low for "slower". When every file has passed its check it beeps low-middle-high for "done", and the sender stops. The sender sets a flag in each packet while its microphone is on, so the receiver stays silent when nobody is listening.
+
+### One screen, many receivers
+
+Every camera that can see the screen receives the files at the same time. Each one may miss different flashes, and the same repair packets help them all.
 
 ## Limits
 

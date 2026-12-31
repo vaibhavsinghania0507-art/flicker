@@ -1,6 +1,6 @@
 // sw.js - keeps a copy of the app on the device so it works in flight mode.
 // After changing any file, raise the version so devices fetch the new copy.
-const CACHE = 'flicker-v1';
+const CACHE = 'flicker-v2';
 const FILES = [
   './', 'index.html', 'style.css', 'manifest.webmanifest',
   'js/app.js', 'js/util.js', 'js/sender.js', 'js/receiver.js', 'js/scanner.js',
@@ -10,7 +10,7 @@ const FILES = [
 ];
 
 self.addEventListener('install', (e) => {
-  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES)).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES.map((f) => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting()));
 });
 self.addEventListener('activate', (e) => {
   e.waitUntil(caches.keys()

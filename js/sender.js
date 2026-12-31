@@ -2,8 +2,8 @@
 import { $, formatSize, formatTime, countFiles, fileRow, keepAwake } from './util.js';
 import { encodePacket, MAX_PAYLOAD } from './packet.js';
 import { Encoder } from './fountain.js';
-import { packFiles } from './bundle.js';
-import { listenForChime } from './chime.js';
+import { packFiles, FLAG_LISTENING } from './bundle.js';
+import { listen } from './chime.js';
 
 // version = QR code size (10 is 57x57 squares, 15 is 77x77, 22 is 105x105).
 // blockSize = the most file bytes that fit in that size, after our 20 bytes.
@@ -69,13 +69,26 @@ async function begin() {
   requestAnimationFrame(tick);
   if (!$('listen').checked || stopListening) return;
   try {
-    const stop = await listenForChime(() => finish(true));
+    const stop = await listen(onWord);
     // The user may have left this screen while the browser asked permission.
     if (job === current && !$('show').hidden) stopListening = stop;
     else stop();
   } catch {
-    $('send-hint').textContent = 'The microphone is not available, so stop by hand when the other device says done.';
+    $('send-hint').textContent = 'The microphone is not available, so set the speed and stop by hand.';
   }
+}
+
+// The other device answered with sound.
+function onWord(word) {
+  if (!job || job.paused) return;
+  if (word === 'done') {
+    finish(true);
+    return;
+  }
+  const slider = $('fps');
+  slider.value = Number(slider.value) + (word === 'faster' ? 2 : -2); // stays within 4 to 20
+  $('send-hint').textContent = `The other device asked for ${word} flashes.`;
+  updateText();
 }
 
 function setPaused(paused) {
@@ -87,7 +100,10 @@ function setPaused(paused) {
 
 function drawCode() {
   const { encoder, flags, session, length, blockSize, version, seq } = job;
-  const text = encodePacket({ flags, session, length, blockSize, seq, data: encoder.packetData(seq) });
+  const text = encodePacket({
+    flags: stopListening ? flags | FLAG_LISTENING : flags,
+    session, length, blockSize, seq, data: encoder.packetData(seq),
+  });
   const { modules } = QRCodeCore.create([{ data: text, mode: 'alphanumeric' }], {
     version, errorCorrectionLevel: 'L', maskPattern: 3,
   });
@@ -156,7 +172,7 @@ function finish(confirmed) {
   endStream();
   $('sent-title').textContent = confirmed ? 'Transfer confirmed' : 'Finished sending';
   $('sent-text').textContent = confirmed
-    ? `The other device chimed: it has ${countFiles(files.length)}, checked against the original.`
+    ? `The other device beeped to confirm: it has ${countFiles(files.length)}, checked against the original.`
     : 'If the other device is still missing packets, show the codes again. It keeps what it already has.';
   showOnly('sent');
 }

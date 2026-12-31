@@ -2,12 +2,13 @@
 import { $, formatSize, formatTime, countFiles, fileRow, keepAwake, saveBlob } from './util.js';
 import { decodePacket } from './packet.js';
 import { Decoder } from './fountain.js';
-import { unpackFiles } from './bundle.js';
+import { unpackFiles, FLAG_LISTENING } from './bundle.js';
 import { Scanner } from './scanner.js';
-import { playChime } from './chime.js';
+import { say, chooseAdvice } from './chime.js';
 
 const SIGNAL_LOST_MS = 3000;
 const GIVE_UP_MS = 25_000;
+const ADVICE_EVERY_MS = 2500;
 
 let scanner;
 let timer;
@@ -22,6 +23,7 @@ function newTransfer(p) {
     decoder: new Decoder(p.length, p.blockSize),
     seen: new Set(), firstSeq: p.seq, lastSeq: p.seq,
     damaged: 0, useful: [], startedAt: performance.now(), lastAt: performance.now(),
+    recent: [], adviceAt: performance.now(), // for telling the sender to speed up or slow down
     direct: new Set(), // rows filled by a normal packet, for the packet map
   };
 }
@@ -50,12 +52,28 @@ function onCode(text) {
   transfer.firstSeq = Math.min(transfer.firstSeq, packet.seq);
   transfer.lastSeq = Math.max(transfer.lastSeq, packet.seq);
 
+  advise(packet, now);
+
   const row = transfer.decoder.add(packet.seq, packet.data);
   if (row >= 0) {
     transfer.useful.push(now);
     if (packet.seq < transfer.decoder.K) transfer.direct.add(row);
   }
   if (transfer.decoder.complete) check();
+}
+
+// Works out what share of the recent flashes the camera caught, and beeps if the
+// sender should change speed. Packet numbers go up by one each flash, so gaps in
+// the numbers are flashes we missed.
+function advise(packet, now) {
+  const { recent } = transfer;
+  recent.push(packet.seq);
+  if (now - transfer.adviceAt < ADVICE_EVERY_MS) return;
+  const shown = Math.max(...recent) - Math.min(...recent) + 1;
+  const advice = chooseAdvice(recent.length, shown);
+  if (advice && packet.flags & FLAG_LISTENING) say(advice);
+  transfer.recent = [];
+  transfer.adviceAt = now;
 }
 
 async function check() {
@@ -74,7 +92,8 @@ async function check() {
 function showResults(files, { startedAt, seen, decoder }) {
   setState('done');
   closeCamera();
-  playChime();
+  say('done');
+  say('done'); // twice, in case a noise hides the first one
   navigator.vibrate?.(200);
   const total = files.reduce((sum, f) => sum + f.size, 0);
   $('done-title').textContent = `${countFiles(files.length)} received`;

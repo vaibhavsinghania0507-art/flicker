@@ -5,6 +5,7 @@
 // The list holds each file's name, type, size and SHA-256 hash.
 
 export const FLAG_COMPRESSED = 1;
+export const FLAG_LISTENING = 2; // the sender's microphone is on, so beeps are useful
 
 export async function sha256(bytes) {
   return new Uint8Array(await crypto.subtle.digest('SHA-256', bytes));

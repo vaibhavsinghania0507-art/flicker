@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { randomBytes } from 'node:crypto';
 import { crc32, toBase45, fromBase45, encodePacket, decodePacket } from '../js/packet.js';
 import { Encoder, Decoder } from '../js/fountain.js';
+import { chooseAdvice, makeWordDetector } from '../js/chime.js';
 import { packFiles, unpackFiles } from '../js/bundle.js';
 
 const random = (n) => new Uint8Array(randomBytes(n));
@@ -82,4 +83,45 @@ test('damaged data is rejected', async () => {
   const { payload, flags, session } = await packFiles([new File([random(500)], 'a.bin')]);
   payload[100] ^= 1;
   await assert.rejects(unpackFiles(payload, flags, session));
+});
+
+// Plays a list of tones to the detector: each lasts 200 ms, checked every 40 ms.
+function hear(tones) {
+  const detect = makeWordDetector();
+  const words = [];
+  let now = 0;
+  for (const tone of [-1, ...tones, -1, -1, -1]) {
+    for (let i = 0; i < 5; i++) {
+      const word = detect(tone, now += 40);
+      if (word) words.push(word);
+    }
+  }
+  return words;
+}
+
+test('the sender understands the three words and ignores others', () => {
+  assert.deepEqual(hear([0, 2]), ['faster']);
+  assert.deepEqual(hear([2, 0]), ['slower']);
+  assert.deepEqual(hear([0, 1, 2]), ['done']);
+  assert.deepEqual(hear([1, 0]), []);
+  assert.deepEqual(hear([0, 2, -1, -1, -1, 0, 1, 2]), ['faster', 'done']);
+});
+
+test('the receiver gives sensible speed advice', () => {
+  assert.equal(chooseAdvice(20, 20), 'faster');
+  assert.equal(chooseAdvice(15, 20), null);
+  assert.equal(chooseAdvice(8, 20), 'slower');
+  assert.equal(chooseAdvice(3, 3), null);
+});
+
+test('one screen can serve many receivers that miss different packets', () => {
+  const p = random(20_000);
+  const enc = new Encoder(p, 240);
+  const all = Array.from({ length: 30 }, () => new Decoder(p.length, 240));
+  for (let seq = 0; all.some((d) => !d.complete); seq++) {
+    assert.ok(seq < enc.K * 3, 'took far too long');
+    const data = enc.packetData(seq);
+    for (const d of all) if (Math.random() > 0.3) d.add(seq, data);
+  }
+  for (const d of all) assert.deepEqual(d.result(), p);
 });
